@@ -20,7 +20,7 @@ pipeline {
                 dir('backend') {
                     withSonarQubeEnv('sonarqube') {
                         sh '''
-                            mvn sonar:sonar \
+                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                               -Dsonar.projectKey=DevOps-AppGestionDesProjets \
                               -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
                         '''
