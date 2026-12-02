@@ -13,30 +13,30 @@ import java.util.List;
 @CrossOrigin("*")
 public class EntrepriseController {
 
-    IEntrepriseService entrepriseService;
+   IEntrepriseService entrepriseService;
 
-    @PostMapping("/add")
-    public Entreprise addEntreprise(@RequestBody Entreprise entreprise) {
-        return entrepriseService.addEntreprise(entreprise);
-    }
+   @PostMapping("/add")
+   public Entreprise addEntreprise(@RequestBody Entreprise entreprise) {
+      return entrepriseService.addEntreprise(entreprise);
+   }
 
-    @PutMapping("/update")
-    public Entreprise updateEntreprise(@RequestBody Entreprise entreprise) {
-        return entrepriseService.updateEntreprise(entreprise);
-    }
+   @PutMapping("/update")
+   public Entreprise updateEntreprise(@RequestBody Entreprise entreprise) {
+      return entrepriseService.updateEntreprise(entreprise);
+   }
 
-    @DeleteMapping("/delete/{id}")
-    public void deleteEntreprise(@PathVariable Long id) {
-        entrepriseService.deleteEntreprise(id);
-    }
+   @DeleteMapping("/delete/{id}")
+   public void deleteEntreprise(@PathVariable Long id) {
+      entrepriseService.deleteEntreprise(id);
+   }
 
-    @GetMapping("/get/{id}")
-    public Entreprise getEntrepriseById(@PathVariable Long id) {
-        return entrepriseService.getEntrepriseById(id);
-    }
+   @GetMapping("/get/{id}")
+   public Entreprise getEntrepriseById(@PathVariable Long id) {
+      return entrepriseService.getEntrepriseById(id);
+   }
 
-    @GetMapping("/all")
-    public List<Entreprise> getAllEntreprises() {
-        return entrepriseService.getAllEntreprises();
-    }
+   @GetMapping("/all")
+   public List<Entreprise> getAllEntreprises() {
+      return entrepriseService.getAllEntreprises();
+   }
 }
