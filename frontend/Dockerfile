@@ -8,6 +8,8 @@ RUN npm install -g npm@11.13.0 && npm ci
 
 COPY . .
 
+RUN npm test -- --watch=false
+
 RUN npm run build
 
 #stage 2 serve using reverse proxy (nginx)

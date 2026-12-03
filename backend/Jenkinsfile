@@ -1,0 +1,54 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Build & Tests') {
+            steps {
+                dir('backend') {
+                    sh 'mvn clean verify'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('sonarqube') {
+                        sh '''
+                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                              -Dsonar.projectKey=DevOps-AppGestionDesProjets \
+                              -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Build & Push Docker Image') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        echo "$DOCKER_TOKEN" | docker login \
+                            --username "$DOCKER_USER" --password-stdin
+                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
+
+                        docker build \
+                            -t "$DOCKER_USER/backend-app:$BUILD_NUMBER" \
+                            -t "$DOCKER_USER/backend-app:latest" \
+                            ./backend
+
+                        docker push "$DOCKER_USER/backend-app:$BUILD_NUMBER"
+                        docker push "$DOCKER_USER/backend-app:latest"
+                    '''
+                }
+            }
+        }
+    }
+}

@@ -1,89 +1,40 @@
 pipeline {
     agent any
-    environment {
-        DOCKERHUB_USER = "hamoudi2"
-        IMAGE_TAG = "${BUILD_NUMBER}"
+    parameters {
+        string(
+            name: 'BACKEND_IMAGE_TAG',
+            defaultValue: 'latest',
+            description: 'Backend image tag to deploy (for example, latest or a backend build number)'
+        )
+        string(
+            name: 'FRONTEND_IMAGE_TAG',
+            defaultValue: 'latest',
+            description: 'Frontend image tag to deploy (for example, latest or a frontend build number)'
+        )
     }
+
     stages {
-        stage('Checkout'){
-            steps {
-                git branch: 'main',
-                    url: 'https://github.com/iyedGrs/DevOps-AppGestionDesProjets.git'
-            }
-        }
-        stage('Backend Build & Tests') {
-            steps {
-                dir('backend') {
-                    sh 'mvn clean verify'
-                }
-            }
-        }
-        stage('Backend SonarQube Analysis'){
-            steps {
-                dir('backend') {
-                    withSonarQubeEnv('sonarqube') {
-                        sh '''
-                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-                              -Dsonar.projectKey=DevOps-AppGestionDesProjets \
-                              -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
-                        '''
-                    }
-                }
-            }
-        }
-        stage("Build Docker Images") {
-            steps {
-                sh '''
-                    docker build -t ${DOCKERHUB_USER}/backend-app:${IMAGE_TAG} \
-                                 -t ${DOCKERHUB_USER}/backend-app:latest \
-                                 ./backend
-
-                    docker build -t ${DOCKERHUB_USER}/frontend-app:${IMAGE_TAG} \
-                                 -t ${DOCKERHUB_USER}/frontend-app:latest \
-                                 ./frontend
-                '''
-            }
-        }
-        stage("Push Image to Docker Hub") {
+        stage('Deploy') {
             steps {
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKER_USER',
+                        usernameVariable: 'DOCKERHUB_USER',
                         passwordVariable: 'DOCKER_TOKEN'
                     )
                 ]) {
                     sh '''
+                        set +x
                         echo "$DOCKER_TOKEN" | docker login \
-                            -u "$DOCKER_USER" --password-stdin
+                            --username "$DOCKERHUB_USER" --password-stdin
+                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
 
-                        docker push ${DOCKERHUB_USER}/backend-app:${IMAGE_TAG}
-                        docker push ${DOCKERHUB_USER}/backend-app:latest
+                        export BACKEND_IMAGE_TAG="$BACKEND_IMAGE_TAG"
+                        export FRONTEND_IMAGE_TAG="$FRONTEND_IMAGE_TAG"
 
-                        docker push ${DOCKERHUB_USER}/frontend-app:${IMAGE_TAG}
-                        docker push ${DOCKERHUB_USER}/frontend-app:latest
-
-                        docker logout
+                        docker compose pull
+                        docker compose up -d --remove-orphans
                     '''
-                }
-            }
-        }
-        stage("Deploy") {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_TOKEN'
-                    )
-                ]) {
-                    sh '''
-                    export DOCKERHUB_USER=${DOCKERHUB_USER}
-                    export IMAGE_TAG=${IMAGE_TAG}
-
-                    docker compose pull
-                    docker compose up -d --remove-orphans                
-                '''
                 }
             }
         }

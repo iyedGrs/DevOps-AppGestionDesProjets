@@ -1,0 +1,32 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Build & Push Docker Image') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        echo "$DOCKER_TOKEN" | docker login \
+                            --username "$DOCKER_USER" --password-stdin
+                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
+
+                        docker build \
+                            -t "$DOCKER_USER/frontend-app:$BUILD_NUMBER" \
+                            -t "$DOCKER_USER/frontend-app:latest" \
+                            ./frontend
+
+                        docker push "$DOCKER_USER/frontend-app:$BUILD_NUMBER"
+                        docker push "$DOCKER_USER/frontend-app:latest"
+                    '''
+                }
+            }
+        }
+    }
+}

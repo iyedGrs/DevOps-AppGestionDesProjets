@@ -18,7 +18,7 @@ services:
       retries: 10
 
   backend:
-    image: ${DOCKERHUB_USER}/backend-app:${IMAGE_TAG}
+    image: ${DOCKERHUB_USER}/backend-app:${BACKEND_IMAGE_TAG:-latest}
     container_name: backend-app
     restart: unless-stopped
     environment:
@@ -30,7 +30,7 @@ services:
         condition: service_healthy
 
   frontend:
-    image: ${DOCKERHUB_USER}/frontend-app:${IMAGE_TAG}
+    image: ${DOCKERHUB_USER}/frontend-app:${FRONTEND_IMAGE_TAG:-latest}
     container_name: frontend-app
     restart: unless-stopped
     ports:
