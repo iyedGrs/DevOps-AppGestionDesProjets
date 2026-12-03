@@ -70,13 +70,21 @@ pipeline {
         }
         stage("Deploy") {
             steps {
-                sh '''
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
                     export DOCKERHUB_USER=${DOCKERHUB_USER}
                     export IMAGE_TAG=${IMAGE_TAG}
 
                     docker compose pull
                     docker compose up -d --remove-orphans                
                 '''
+                }
             }
         }
     }
